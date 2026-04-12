@@ -1,0 +1,154 @@
+# https://taskfile.dev
+# Requires: Docker Compose v2, https://taskfile.dev/installation/
+#
+# Optional: set COMPOSE_PROJECT_NAME (or Docker Compose reads .env) to match
+# STACK_NAME on the server when running prod:* tasks.
+
+version: "3"
+
+vars:
+  COMPOSE_PROD: "-f compose.yml"
+  COMPOSE_LOCAL_ACCESS: "-f compose.yml -f compose.local-access.yml"
+  COMPOSE_TRAEFIK: "-f compose.traefik.yml"
+
+tasks:
+  default:
+    desc: List all tasks
+    cmds:
+      - task --list-all
+
+  # --- Development (compose.yml + compose.override.yml) ---
+
+  dev:watch:
+    desc: Start the full dev stack with live reload (recommended for local work)
+    cmds:
+      - docker compose watch
+
+  dev:up:
+    desc: Start dev stack in the background (ports 5173, 8000, 8080, etc.)
+    cmds:
+      - docker compose up -d
+
+  dev:up:build:
+    desc: Rebuild images then start dev stack in the background
+    cmds:
+      - docker compose up -d --build
+
+  dev:down:
+    desc: Stop dev stack (keeps volumes)
+    cmds:
+      - docker compose down
+
+  dev:down:clean:
+    desc: Stop dev stack and remove volumes
+    cmds:
+      - docker compose down -v --remove-orphans
+
+  dev:build:
+    desc: Build all dev compose images
+    cmds:
+      - docker compose build
+
+  dev:logs:
+    desc: Follow logs for all dev services
+    cmds:
+      - docker compose logs -f
+
+  dev:logs:backend:
+    desc: Follow backend logs only
+    cmds:
+      - docker compose logs -f backend
+
+  # --- Production-style stack (compose.yml only, expects external Traefik) ---
+
+  prod:build:
+    desc: Build production compose images (matches CI deploy build step)
+    cmds:
+      - docker compose {{.COMPOSE_PROD}} build
+
+  prod:up:
+    desc: Start production stack (Traefik on traefik-public required; see deployment.md)
+    cmds:
+      - docker compose {{.COMPOSE_PROD}} up -d
+
+  prod:up:build:
+    desc: Build then start production stack
+    cmds:
+      - docker compose {{.COMPOSE_PROD}} up -d --build
+
+  prod:down:
+    desc: Stop production stack
+    cmds:
+      - docker compose {{.COMPOSE_PROD}} down
+
+  prod:deploy:
+    desc: Build and start production stack (same sequence as GitHub Actions deploy)
+    cmds:
+      - task: prod:build
+      - task: prod:up
+
+  # --- Local host ports without separate Traefik (compose.local-access.yml) ---
+
+  local:build:
+    desc: Build stack with localhost port mappings (5173, 8000, 8080)
+    cmds:
+      - docker compose {{.COMPOSE_LOCAL_ACCESS}} build
+
+  local:up:
+    desc: Start stack with published ports for browser access (UI http://localhost:5173)
+    cmds:
+      - docker compose {{.COMPOSE_LOCAL_ACCESS}} up -d --build
+
+  local:down:
+    desc: Stop local-access stack
+    cmds:
+      - docker compose {{.COMPOSE_LOCAL_ACCESS}} down
+
+  local:deploy:
+    desc: Build and start local-access stack
+    cmds:
+      - task: local:build
+      - docker compose {{.COMPOSE_LOCAL_ACCESS}} up -d
+
+  # --- Traefik host (run once per server; see deployment.md for env vars) ---
+
+  net:traefik-public:
+    desc: Create the traefik-public Docker network (no-op if it already exists)
+    cmds:
+      - cmd: docker network create traefik-public
+        ignore_error: true
+
+  traefik:up:
+    desc: Start public Traefik (set DOMAIN, EMAIL, USERNAME, HASHED_PASSWORD per deployment.md)
+    deps: [net:traefik-public]
+    cmds:
+      - docker compose {{.COMPOSE_TRAEFIK}} up -d
+
+  traefik:down:
+    desc: Stop Traefik compose stack
+    cmds:
+      - docker compose {{.COMPOSE_TRAEFIK}} down
+
+  # --- Smoke / CI parity ---
+
+  test:compose:
+    desc: Build, start key services, curl health checks, tear down (similar to CI)
+    cmds:
+      - docker compose build
+      - docker compose down -v --remove-orphans
+      - docker compose up -d --wait backend frontend adminer
+      - curl -fsS http://localhost:8000/api/v1/utils/health-check
+      - curl -fsS http://localhost:5173
+      - docker compose down -v --remove-orphans
+
+  # --- Shortcuts ---
+
+  ps:
+    desc: Show running compose services (default project / merged dev files)
+    cmds:
+      - docker compose ps
+
+  ps:prod:
+    desc: Show running services for production compose file only
+    cmds:
+      - docker compose {{.COMPOSE_PROD}} ps
