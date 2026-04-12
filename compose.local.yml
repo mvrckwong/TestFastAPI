@@ -1,5 +1,5 @@
 # Use with production compose when you are not running a separate Traefik:
-#   docker compose -f compose.yml -f compose.local-access.yml up -d --build
+#   docker compose -f compose.yml -f compose.local.yml up -d --build
 # Then open http://localhost:5173 (UI) and http://localhost:8000/docs (API).
 services:
   backend:

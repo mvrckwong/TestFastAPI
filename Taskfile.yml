@@ -8,7 +8,7 @@ version: "3"
 
 vars:
   COMPOSE_PROD: "-f compose.yml"
-  COMPOSE_LOCAL_ACCESS: "-f compose.yml -f compose.local-access.yml"
+  COMPOSE_LOCAL: "-f compose.yml -f compose.local.yml"
   COMPOSE_TRAEFIK: "-f compose.traefik.yml"
 
 tasks:
@@ -87,28 +87,28 @@ tasks:
       - task: prod:build
       - task: prod:up
 
-  # --- Local host ports without separate Traefik (compose.local-access.yml) ---
+  # --- Local host ports without separate Traefik (compose.local.yml) ---
 
   local:build:
     desc: Build stack with localhost port mappings (5173, 8000, 8080)
     cmds:
-      - docker compose {{.COMPOSE_LOCAL_ACCESS}} build
+      - docker compose {{.COMPOSE_LOCAL}} build
 
   local:up:
     desc: Start stack with published ports for browser access (UI http://localhost:5173)
     cmds:
-      - docker compose {{.COMPOSE_LOCAL_ACCESS}} up -d --build
+      - docker compose {{.COMPOSE_LOCAL}} up -d --build
 
   local:down:
-    desc: Stop local-access stack
+    desc: Stop local stack (compose.local.yml)
     cmds:
-      - docker compose {{.COMPOSE_LOCAL_ACCESS}} down
+      - docker compose {{.COMPOSE_LOCAL}} down
 
   local:deploy:
-    desc: Build and start local-access stack
+    desc: Build and start local stack (compose.local.yml)
     cmds:
       - task: local:build
-      - docker compose {{.COMPOSE_LOCAL_ACCESS}} up -d
+      - docker compose {{.COMPOSE_LOCAL}} up -d
 
   # --- Traefik host (run once per server; see deployment.md for env vars) ---
 
