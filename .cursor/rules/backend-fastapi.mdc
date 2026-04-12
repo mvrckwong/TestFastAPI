@@ -1,0 +1,34 @@
+---
+description: FastAPI, SQLModel, and API route conventions for backend/
+globs: backend/**/*.py
+alwaysApply: false
+---
+
+# Backend conventions
+
+## Structure
+
+- App entry: `app/main.py`; routers aggregated in `app/api/main.py`.
+- Routes live in `app/api/routes/` as `APIRouter` modules with `prefix` and `tags` (supports stable OpenAPI operation IDs).
+- Dependencies: `app/api/deps.py` (`SessionDep`, `CurrentUser`, etc.)—use them instead of duplicating DB/session/auth wiring.
+
+## Data and HTTP
+
+- **SQLModel** for DB models; keep clear **Create / Update / Public** (or equivalent) Pydantic/SQLModel schemas for request/response shapes, aligned with the template pattern in `app/models.py`.
+- Use `response_model=...` on route handlers; return schema instances or validated models, not raw ORM objects when the contract differs.
+- Use `HTTPException` with appropriate status codes; use `select` / `session.exec` patterns consistent with existing routes (e.g. `items.py`).
+
+## Database
+
+- Schema changes: Alembic migrations under `app/alembic/versions/`; do not rely on ad-hoc DDL in application code.
+
+## Quality
+
+- Match **Ruff** and **mypy** settings in `pyproject.toml` (strict mypy, no stray `print` in app code per Ruff rules).
+
+```python
+# Prefer deps typing and explicit schemas
+@router.get("/", response_model=ItemsPublic)
+def read_items(session: SessionDep, current_user: CurrentUser, skip: int = 0, limit: int = 100) -> Any:
+    ...
+```

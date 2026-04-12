@@ -1,0 +1,28 @@
+---
+description: Monorepo layout, stack, and workflows (FastAPI full-stack template style)
+alwaysApply: true
+---
+
+# Full-stack context
+
+This repo follows the [FastAPI full-stack template](https://github.com/fastapi/full-stack-fastapi-template) layout: `backend/` (FastAPI + SQLModel + PostgreSQL + Alembic), `frontend/` (React + TypeScript + Vite + TanStack Router/Query + shadcn/Radix + Tailwind).
+
+## Commands and tooling
+
+- Prefer **Task** (`Taskfile.yml`) for Docker Compose workflows (`task dev:watch`, `task dev:up`, etc.) when orchestrating the stack.
+- Backend: `uv` / `pyproject.toml`; run tests and linters as documented in `backend/README.md`.
+- Frontend: **Biome** for lint/format (`npm run lint`), **Playwright** for E2E; not ESLint/Prettier unless the project adds them.
+
+## API contract and generated client
+
+- OpenAPI is the source of truth for types and SDK calls. After changing backend routes or Pydantic/SQLModel schemas, regenerate the client (`npm run generate-client` in `frontend/`; requires `openapi.json` as configured in `openapi-ts.config.ts`).
+- Do not hand-edit generated files under `frontend/src/client/` except when fixing generator output is unavoidable—prefer fixing the API or generator config.
+
+## Security and configuration
+
+- Never commit real secrets. Use `.env` locally; mirror keys in `.env.example` without sensitive values.
+- Settings belong in `backend/app/core/config.py` (Pydantic Settings), not scattered magic strings.
+
+## Docs
+
+- Stack-specific details: `backend/README.md`, `frontend/README.md`, `development.md`, `deployment.md` when present.

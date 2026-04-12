@@ -1,0 +1,25 @@
+---
+description: React, TanStack, and generated API client usage for frontend/
+globs: frontend/**/*.tsx
+alwaysApply: false
+---
+
+# Frontend conventions
+
+## Stack
+
+- **React 19**, **Vite**, **TanStack Router** for routing, **TanStack Query** for server state, **react-hook-form** + **Zod** for forms, **shadcn/ui** (Radix) + **Tailwind CSS v4** for UI.
+
+## API calls
+
+- Use the **generated OpenAPI client** (`npm run generate-client` → `src/client/`) and its service classes / types—avoid ad-hoc `fetch` shapes that duplicate the backend contract.
+- After backend API changes, regenerate the client before typing or wiring new endpoints.
+
+## Style and quality
+
+- Run **`npm run lint`** (Biome) after substantive edits; match existing component structure and naming under `src/components/` and routes under `src/routes/`.
+- Prefer existing UI primitives from `@/components/ui` and shared patterns (theme, sidebar, layout) over one-off duplicated styles.
+
+## Testing
+
+- E2E: Playwright tests as configured in `frontend/`; extend tests when adding critical user flows.

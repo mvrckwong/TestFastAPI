@@ -1,0 +1,12 @@
+---
+description: TypeScript modules, hooks, and client code in frontend/
+globs: frontend/**/*.ts
+alwaysApply: false
+---
+
+# Frontend TypeScript
+
+- Prefer **type-only** imports where appropriate (`import type { ... }`) to keep bundles clean; follow patterns already used in `src/`.
+- Route tree and codegen: respect **TanStack Router** file conventions and any generated `routeTree.gen.ts` or similar—do not manually fight the router plugin setup.
+- For API types and SDK calls, import from the **generated client** under `src/client/` after `npm run generate-client`.
+- Keep **Biome**-compatible formatting and import organization (`npm run lint`).
