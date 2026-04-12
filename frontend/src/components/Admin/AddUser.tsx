@@ -185,11 +185,17 @@ const AddUser = () => {
                 )}
               />
 
+              <p className="text-xs text-muted-foreground">
+                Password requirements: Use 12+ characters with uppercase, lowercase,
+                a number, and a special character. Avoid personal info and common
+                passwords.
+              </p>
+
               <FormField
                 control={form.control}
                 name="is_superuser"
                 render={({ field }) => (
-                  <FormItem className="flex items-center gap-3 space-y-0">
+                  <FormItem className="mt-2 flex items-center gap-3 space-y-0">
                     <FormControl>
                       <Checkbox
                         checked={field.value}

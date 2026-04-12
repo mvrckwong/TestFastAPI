@@ -10,6 +10,11 @@ def random_lower_string() -> str:
     return "".join(random.choices(string.ascii_lowercase, k=32))
 
 
+def random_strong_password() -> str:
+    base = "".join(random.choices(string.ascii_letters + string.digits, k=20))
+    return f"Aa1!{base}"
+
+
 def random_email() -> str:
     return f"{random_lower_string()}@{random_lower_string()}.com"
 

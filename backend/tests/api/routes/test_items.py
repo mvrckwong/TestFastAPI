@@ -16,7 +16,7 @@ def test_create_item(
         headers=superuser_token_headers,
         json=data,
     )
-    assert response.status_code == 200
+    assert response.status_code == 201
     content = response.json()
     assert content["title"] == data["title"]
     assert content["description"] == data["description"]
@@ -84,7 +84,7 @@ def test_update_item(
 ) -> None:
     item = create_random_item(db)
     data = {"title": "Updated title", "description": "Updated description"}
-    response = client.put(
+    response = client.patch(
         f"{settings.API_V1_STR}/items/{item.id}",
         headers=superuser_token_headers,
         json=data,
@@ -101,7 +101,7 @@ def test_update_item_not_found(
     client: TestClient, superuser_token_headers: dict[str, str]
 ) -> None:
     data = {"title": "Updated title", "description": "Updated description"}
-    response = client.put(
+    response = client.patch(
         f"{settings.API_V1_STR}/items/{uuid.uuid4()}",
         headers=superuser_token_headers,
         json=data,
@@ -116,7 +116,7 @@ def test_update_item_not_enough_permissions(
 ) -> None:
     item = create_random_item(db)
     data = {"title": "Updated title", "description": "Updated description"}
-    response = client.put(
+    response = client.patch(
         f"{settings.API_V1_STR}/items/{item.id}",
         headers=normal_user_token_headers,
         json=data,

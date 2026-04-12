@@ -30,6 +30,8 @@ class Settings(BaseSettings):
         env_ignore_empty=True,
         extra="ignore",
     )
+    API_STR: str = "/api"
+    API_VERSION_V1_STR: str = "/v1"
     API_V1_STR: str = "/api/v1"
     SECRET_KEY: str = secrets.token_urlsafe(32)
     # 60 minutes * 24 hours * 8 days = 8 days
@@ -47,6 +49,22 @@ class Settings(BaseSettings):
         return [str(origin).rstrip("/") for origin in self.BACKEND_CORS_ORIGINS] + [
             self.FRONTEND_HOST
         ]
+
+    @model_validator(mode="after")
+    def _sync_api_version_paths(self) -> Self:
+        api_prefix = self.API_STR.strip() or "/api"
+        if not api_prefix.startswith("/"):
+            api_prefix = f"/{api_prefix}"
+        api_prefix = api_prefix.rstrip("/")
+
+        v1_prefix = self.API_VERSION_V1_STR.strip() or "v1"
+        if not v1_prefix.startswith("/"):
+            v1_prefix = f"/{v1_prefix}"
+
+        self.API_STR = api_prefix
+        self.API_VERSION_V1_STR = v1_prefix
+        self.API_V1_STR = f"{api_prefix}{v1_prefix}"
+        return self
 
     PROJECT_NAME: str
     SENTRY_DSN: HttpUrl | None = None

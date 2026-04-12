@@ -9,7 +9,7 @@ from app.core.config import settings
 from app.core.security import verify_password
 from app.models import User, UserCreate
 from tests.utils.user import create_random_user
-from tests.utils.utils import random_email, random_lower_string
+from tests.utils.utils import random_email, random_lower_string, random_strong_password
 
 
 def test_get_users_superuser_me(
@@ -43,7 +43,7 @@ def test_create_user_new_email(
         patch("app.core.config.settings.SMTP_USER", "admin@example.com"),
     ):
         username = random_email()
-        password = random_lower_string()
+        password = random_strong_password()
         data = {"email": username, "password": password}
         r = client.post(
             f"{settings.API_V1_STR}/users/",
@@ -61,7 +61,7 @@ def test_get_existing_user_as_superuser(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:
     username = random_email()
-    password = random_lower_string()
+    password = random_strong_password()
     user_in = UserCreate(email=username, password=password)
     user = crud.create_user(session=db, user_create=user_in)
     user_id = user.id
@@ -89,7 +89,7 @@ def test_get_non_existing_user_as_superuser(
 
 def test_get_existing_user_current_user(client: TestClient, db: Session) -> None:
     username = random_email()
-    password = random_lower_string()
+    password = random_strong_password()
     user_in = UserCreate(email=username, password=password)
     user = crud.create_user(session=db, user_create=user_in)
     user_id = user.id
@@ -148,7 +148,7 @@ def test_create_user_existing_username(
 ) -> None:
     username = random_email()
     # username = email
-    password = random_lower_string()
+    password = random_strong_password()
     user_in = UserCreate(email=username, password=password)
     crud.create_user(session=db, user_create=user_in)
     data = {"email": username, "password": password}
@@ -166,7 +166,7 @@ def test_create_user_by_normal_user(
     client: TestClient, normal_user_token_headers: dict[str, str]
 ) -> None:
     username = random_email()
-    password = random_lower_string()
+    password = random_strong_password()
     data = {"email": username, "password": password}
     r = client.post(
         f"{settings.API_V1_STR}/users/",
@@ -180,12 +180,12 @@ def test_retrieve_users(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:
     username = random_email()
-    password = random_lower_string()
+    password = random_strong_password()
     user_in = UserCreate(email=username, password=password)
     crud.create_user(session=db, user_create=user_in)
 
     username2 = random_email()
-    password2 = random_lower_string()
+    password2 = random_strong_password()
     user_in2 = UserCreate(email=username2, password=password2)
     crud.create_user(session=db, user_create=user_in2)
 
@@ -224,7 +224,7 @@ def test_update_user_me(
 def test_update_password_me(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:
-    new_password = random_lower_string()
+    new_password = random_strong_password()
     data = {
         "current_password": settings.FIRST_SUPERUSER_PASSWORD,
         "new_password": new_password,
@@ -267,7 +267,7 @@ def test_update_password_me(
 def test_update_password_me_incorrect_password(
     client: TestClient, superuser_token_headers: dict[str, str]
 ) -> None:
-    new_password = random_lower_string()
+    new_password = random_strong_password()
     data = {"current_password": new_password, "new_password": new_password}
     r = client.patch(
         f"{settings.API_V1_STR}/users/me/password",
@@ -283,7 +283,7 @@ def test_update_user_me_email_exists(
     client: TestClient, normal_user_token_headers: dict[str, str], db: Session
 ) -> None:
     username = random_email()
-    password = random_lower_string()
+    password = random_strong_password()
     user_in = UserCreate(email=username, password=password)
     user = crud.create_user(session=db, user_create=user_in)
 
@@ -316,16 +316,33 @@ def test_update_password_me_same_password_error(
     )
 
 
+def test_update_password_me_weak_password_error(
+    client: TestClient, superuser_token_headers: dict[str, str]
+) -> None:
+    data = {
+        "current_password": settings.FIRST_SUPERUSER_PASSWORD,
+        "new_password": "weakpass",
+    }
+    r = client.patch(
+        f"{settings.API_V1_STR}/users/me/password",
+        headers=superuser_token_headers,
+        json=data,
+    )
+    assert r.status_code == 422
+    errors = r.json()["detail"]
+    assert any(error["loc"][-1] == "new_password" for error in errors)
+
+
 def test_register_user(client: TestClient, db: Session) -> None:
     username = random_email()
-    password = random_lower_string()
+    password = random_strong_password()
     full_name = random_lower_string()
     data = {"email": username, "password": password, "full_name": full_name}
     r = client.post(
         f"{settings.API_V1_STR}/users/signup",
         json=data,
     )
-    assert r.status_code == 200
+    assert r.status_code == 201
     created_user = r.json()
     assert created_user["email"] == username
     assert created_user["full_name"] == full_name
@@ -339,8 +356,23 @@ def test_register_user(client: TestClient, db: Session) -> None:
     assert verified
 
 
+def test_register_user_weak_password(client: TestClient) -> None:
+    data = {
+        "email": random_email(),
+        "password": "weakpass",
+        "full_name": random_lower_string(),
+    }
+    r = client.post(
+        f"{settings.API_V1_STR}/users/signup",
+        json=data,
+    )
+    assert r.status_code == 422
+    errors = r.json()["detail"]
+    assert any(error["loc"][-1] == "password" for error in errors)
+
+
 def test_register_user_already_exists_error(client: TestClient) -> None:
-    password = random_lower_string()
+    password = random_strong_password()
     full_name = random_lower_string()
     data = {
         "email": settings.FIRST_SUPERUSER,
@@ -359,7 +391,7 @@ def test_update_user(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:
     username = random_email()
-    password = random_lower_string()
+    password = random_strong_password()
     user_in = UserCreate(email=username, password=password)
     user = crud.create_user(session=db, user_create=user_in)
 
@@ -398,12 +430,12 @@ def test_update_user_email_exists(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:
     username = random_email()
-    password = random_lower_string()
+    password = random_strong_password()
     user_in = UserCreate(email=username, password=password)
     user = crud.create_user(session=db, user_create=user_in)
 
     username2 = random_email()
-    password2 = random_lower_string()
+    password2 = random_strong_password()
     user_in2 = UserCreate(email=username2, password=password2)
     user2 = crud.create_user(session=db, user_create=user_in2)
 
@@ -419,7 +451,7 @@ def test_update_user_email_exists(
 
 def test_delete_user_me(client: TestClient, db: Session) -> None:
     username = random_email()
-    password = random_lower_string()
+    password = random_strong_password()
     user_in = UserCreate(email=username, password=password)
     user = crud.create_user(session=db, user_create=user_in)
     user_id = user.id
@@ -464,7 +496,7 @@ def test_delete_user_super_user(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:
     username = random_email()
-    password = random_lower_string()
+    password = random_strong_password()
     user_in = UserCreate(email=username, password=password)
     user = crud.create_user(session=db, user_create=user_in)
     user_id = user.id
@@ -509,7 +541,7 @@ def test_delete_user_without_privileges(
     client: TestClient, normal_user_token_headers: dict[str, str], db: Session
 ) -> None:
     username = random_email()
-    password = random_lower_string()
+    password = random_strong_password()
     user_in = UserCreate(email=username, password=password)
     user = crud.create_user(session=db, user_create=user_in)
 

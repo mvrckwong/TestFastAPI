@@ -1,7 +1,7 @@
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, status
 from sqlmodel import col, func, select
 
 from app.api.deps import CurrentUser, SessionDep
@@ -58,7 +58,7 @@ def read_item(session: SessionDep, current_user: CurrentUser, id: uuid.UUID) -> 
     return item
 
 
-@router.post("/", response_model=ItemPublic)
+@router.post("/", response_model=ItemPublic, status_code=status.HTTP_201_CREATED)
 def create_item(
     *, session: SessionDep, current_user: CurrentUser, item_in: ItemCreate
 ) -> Any:
@@ -72,8 +72,7 @@ def create_item(
     return item
 
 
-@router.put("/{id}", response_model=ItemPublic)
-def update_item(
+def _update_item(
     *,
     session: SessionDep,
     current_user: CurrentUser,
@@ -96,6 +95,44 @@ def update_item(
     return item
 
 
+@router.patch("/{id}", response_model=ItemPublic)
+def patch_item(
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    id: uuid.UUID,
+    item_in: ItemUpdate,
+) -> Any:
+    """
+    Partially update an item.
+    """
+    return _update_item(
+        session=session,
+        current_user=current_user,
+        id=id,
+        item_in=item_in,
+    )
+
+
+@router.put("/{id}", response_model=ItemPublic, deprecated=True)
+def update_item(
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    id: uuid.UUID,
+    item_in: ItemUpdate,
+) -> Any:
+    """
+    Update an item (backward-compatible alias for PATCH).
+    """
+    return _update_item(
+        session=session,
+        current_user=current_user,
+        id=id,
+        item_in=item_in,
+    )
+
+
 @router.delete("/{id}")
 def delete_item(
     session: SessionDep, current_user: CurrentUser, id: uuid.UUID
@@ -111,3 +148,4 @@ def delete_item(
     session.delete(item)
     session.commit()
     return Message(message="Item deleted successfully")
+

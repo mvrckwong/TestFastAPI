@@ -10,7 +10,7 @@ alwaysApply: false
 
 - App entry is `app/main.py`; versioned routers live under `app/api/v1/` (and later `v2/`, etc.).
 - Keep URL versioning explicit (`/api/v1`) and avoid breaking changes within an active version.
-- Routes live in `app/api/routes/` as `APIRouter` modules with explicit `prefix` and `tags` for stable OpenAPI IDs.
+- Routes live in `app/api/v1/routes/` as `APIRouter` modules with explicit `prefix` and `tags` for stable OpenAPI IDs.
 - Dependencies: `app/api/deps.py` (`SessionDep`, `CurrentUser`, etc.)—use them instead of duplicating DB/session/auth wiring.
 
 ## API design and HTTP correctness

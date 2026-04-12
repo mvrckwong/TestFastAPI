@@ -1,13 +1,42 @@
 import uuid
 from datetime import datetime, timezone
+from typing import Any
 
-from pydantic import EmailStr
+from pydantic import EmailStr, ValidationInfo, field_validator
 from sqlalchemy import DateTime
 from sqlmodel import Field, Relationship, SQLModel
+
+from app.core.security import validate_password_strength
 
 
 def get_datetime_utc() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def _build_user_password_context(data: dict[str, Any]) -> list[str]:
+    context: list[str] = []
+    email = data.get("email")
+    if email:
+        email_value = str(email)
+        context.append(email_value)
+        local_part, _, _ = email_value.partition("@")
+        if local_part:
+            context.append(local_part)
+
+    full_name = data.get("full_name")
+    if full_name:
+        context.append(str(full_name))
+
+    return context
+
+
+def _validate_password_with_user_context(
+    password: str, info: ValidationInfo
+) -> str:
+    return validate_password_strength(
+        password,
+        user_inputs=_build_user_password_context(info.data),
+    )
 
 
 # Shared properties
@@ -20,19 +49,38 @@ class UserBase(SQLModel):
 
 # Properties to receive via API on creation
 class UserCreate(UserBase):
-    password: str = Field(min_length=8, max_length=128)
+    password: str = Field(min_length=12, max_length=128)
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_field(cls, value: str, info: ValidationInfo) -> str:
+        return _validate_password_with_user_context(value, info)
 
 
 class UserRegister(SQLModel):
     email: EmailStr = Field(max_length=255)
-    password: str = Field(min_length=8, max_length=128)
+    password: str = Field(min_length=12, max_length=128)
     full_name: str | None = Field(default=None, max_length=255)
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_field(cls, value: str, info: ValidationInfo) -> str:
+        return _validate_password_with_user_context(value, info)
 
 
 # Properties to receive via API on update, all are optional
 class UserUpdate(UserBase):
     email: EmailStr | None = Field(default=None, max_length=255)  # type: ignore[assignment]
-    password: str | None = Field(default=None, min_length=8, max_length=128)
+    password: str | None = Field(default=None, min_length=12, max_length=128)
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_field(
+        cls, value: str | None, info: ValidationInfo
+    ) -> str | None:
+        if value is None:
+            return value
+        return _validate_password_with_user_context(value, info)
 
 
 class UserUpdateMe(SQLModel):
@@ -41,8 +89,13 @@ class UserUpdateMe(SQLModel):
 
 
 class UpdatePassword(SQLModel):
-    current_password: str = Field(min_length=8, max_length=128)
-    new_password: str = Field(min_length=8, max_length=128)
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=12, max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_password(cls, value: str) -> str:
+        return validate_password_strength(value)
 
 
 # Database model, database table inferred from class name
@@ -124,6 +177,15 @@ class TokenPayload(SQLModel):
     sub: str | None = None
 
 
+class PasswordRecovery(SQLModel):
+    email: EmailStr = Field(max_length=255)
+
+
 class NewPassword(SQLModel):
     token: str
-    new_password: str = Field(min_length=8, max_length=128)
+    new_password: str = Field(min_length=12, max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_password(cls, value: str) -> str:
+        return validate_password_strength(value)

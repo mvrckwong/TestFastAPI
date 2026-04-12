@@ -10,7 +10,7 @@ from app.crud import create_user
 from app.models import User, UserCreate
 from app.utils import generate_password_reset_token
 from tests.utils.user import user_authentication_headers
-from tests.utils.utils import random_email, random_lower_string
+from tests.utils.utils import random_email, random_strong_password
 
 
 def test_get_access_token(client: TestClient) -> None:
@@ -55,8 +55,9 @@ def test_recovery_password(
     ):
         email = "test@example.com"
         r = client.post(
-            f"{settings.API_V1_STR}/password-recovery/{email}",
+            f"{settings.API_V1_STR}/password-recovery",
             headers=normal_user_token_headers,
+            json={"email": email},
         )
         assert r.status_code == 200
         assert r.json() == {
@@ -69,8 +70,9 @@ def test_recovery_password_user_not_exits(
 ) -> None:
     email = "jVgQr@example.com"
     r = client.post(
-        f"{settings.API_V1_STR}/password-recovery/{email}",
+        f"{settings.API_V1_STR}/password-recovery",
         headers=normal_user_token_headers,
+        json={"email": email},
     )
     # Should return 200 with generic message to prevent email enumeration attacks
     assert r.status_code == 200
@@ -81,8 +83,8 @@ def test_recovery_password_user_not_exits(
 
 def test_reset_password(client: TestClient, db: Session) -> None:
     email = random_email()
-    password = random_lower_string()
-    new_password = random_lower_string()
+    password = random_strong_password()
+    new_password = random_strong_password()
 
     user_create = UserCreate(
         email=email,
@@ -113,7 +115,7 @@ def test_reset_password(client: TestClient, db: Session) -> None:
 def test_reset_password_invalid_token(
     client: TestClient, superuser_token_headers: dict[str, str]
 ) -> None:
-    data = {"new_password": "changethis", "token": "invalid"}
+    data = {"new_password": random_strong_password(), "token": "invalid"}
     r = client.post(
         f"{settings.API_V1_STR}/reset-password/",
         headers=superuser_token_headers,
@@ -131,7 +133,7 @@ def test_login_with_bcrypt_password_upgrades_to_argon2(
 ) -> None:
     """Test that logging in with a bcrypt password hash upgrades it to argon2."""
     email = random_email()
-    password = random_lower_string()
+    password = random_strong_password()
 
     # Create a bcrypt hash directly (simulating legacy password)
     bcrypt_hasher = BcryptHasher()
@@ -165,7 +167,7 @@ def test_login_with_bcrypt_password_upgrades_to_argon2(
 def test_login_with_argon2_password_keeps_hash(client: TestClient, db: Session) -> None:
     """Test that logging in with an argon2 password hash does not update it."""
     email = random_email()
-    password = random_lower_string()
+    password = random_strong_password()
 
     # Create an argon2 hash (current default)
     argon2_hash = get_password_hash(password)

@@ -10,12 +10,12 @@ def test_create_user(client: TestClient, db: Session) -> None:
         f"{settings.API_V1_STR}/private/users/",
         json={
             "email": "pollo@listo.com",
-            "password": "password123",
+            "password": "StrongP@ssword123!",
             "full_name": "Pollo Listo",
         },
     )
 
-    assert r.status_code == 200
+    assert r.status_code == 201
 
     data = r.json()
 
@@ -24,3 +24,18 @@ def test_create_user(client: TestClient, db: Session) -> None:
     assert user
     assert user.email == "pollo@listo.com"
     assert user.full_name == "Pollo Listo"
+
+
+def test_create_user_with_weak_password(client: TestClient) -> None:
+    r = client.post(
+        f"{settings.API_V1_STR}/private/users/",
+        json={
+            "email": "pollo2@listo.com",
+            "password": "password123",
+            "full_name": "Pollo Listo",
+        },
+    )
+
+    assert r.status_code == 422
+    errors = r.json()["detail"]
+    assert any(error["loc"][-1] == "password" for error in errors)
