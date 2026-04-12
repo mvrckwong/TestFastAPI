@@ -8,18 +8,22 @@ import {
 } from "./utils/random"
 import { logInUser } from "./utils/user"
 
-test("Items page is accessible and shows correct title", async ({ page }) => {
+test("Projects page is accessible and shows correct title", async ({
+  page,
+}) => {
   await page.goto("/items")
-  await expect(page.getByRole("heading", { name: "Items" })).toBeVisible()
-  await expect(page.getByText("Create and manage your items")).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible()
+  await expect(
+    page.getByText("Create and manage your projects"),
+  ).toBeVisible()
 })
 
-test("Add Item button is visible", async ({ page }) => {
+test("Add Project button is visible", async ({ page }) => {
   await page.goto("/items")
-  await expect(page.getByRole("button", { name: "Add Item" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Add Project" })).toBeVisible()
 })
 
-test.describe("Items management", () => {
+test.describe("Projects management", () => {
   test.use({ storageState: { cookies: [], origins: [] } })
   let email: string
   const password = randomPassword()
@@ -34,32 +38,36 @@ test.describe("Items management", () => {
     await page.goto("/items")
   })
 
-  test("Create a new item successfully", async ({ page }) => {
+  test("Create a new project successfully", async ({ page }) => {
     const title = randomItemTitle()
     const description = randomItemDescription()
 
-    await page.getByRole("button", { name: "Add Item" }).click()
+    await page.getByRole("button", { name: "Add Project" }).click()
     await page.getByLabel("Title").fill(title)
     await page.getByLabel("Description").fill(description)
     await page.getByRole("button", { name: "Save" }).click()
 
-    await expect(page.getByText("Item created successfully")).toBeVisible()
+    await expect(
+      page.getByText("Project created successfully"),
+    ).toBeVisible()
     await expect(page.getByText(title)).toBeVisible()
   })
 
-  test("Create item with only required fields", async ({ page }) => {
+  test("Create project with only required fields", async ({ page }) => {
     const title = randomItemTitle()
 
-    await page.getByRole("button", { name: "Add Item" }).click()
+    await page.getByRole("button", { name: "Add Project" }).click()
     await page.getByLabel("Title").fill(title)
     await page.getByRole("button", { name: "Save" }).click()
 
-    await expect(page.getByText("Item created successfully")).toBeVisible()
+    await expect(
+      page.getByText("Project created successfully"),
+    ).toBeVisible()
     await expect(page.getByText(title)).toBeVisible()
   })
 
-  test("Cancel item creation", async ({ page }) => {
-    await page.getByRole("button", { name: "Add Item" }).click()
+  test("Cancel project creation", async ({ page }) => {
+    await page.getByRole("button", { name: "Add Project" }).click()
     await page.getByLabel("Title").fill("Test Item")
     await page.getByRole("button", { name: "Cancel" }).click()
 
@@ -67,7 +75,7 @@ test.describe("Items management", () => {
   })
 
   test("Title is required", async ({ page }) => {
-    await page.getByRole("button", { name: "Add Item" }).click()
+    await page.getByRole("button", { name: "Add Project" }).click()
     await page.getByLabel("Title").fill("")
     await page.getByLabel("Title").blur()
 
@@ -80,45 +88,51 @@ test.describe("Items management", () => {
     test.beforeEach(async ({ page }) => {
       itemTitle = randomItemTitle()
 
-      await page.getByRole("button", { name: "Add Item" }).click()
+      await page.getByRole("button", { name: "Add Project" }).click()
       await page.getByLabel("Title").fill(itemTitle)
       await page.getByRole("button", { name: "Save" }).click()
-      await expect(page.getByText("Item created successfully")).toBeVisible()
+      await expect(
+        page.getByText("Project created successfully"),
+      ).toBeVisible()
       await expect(page.getByRole("dialog")).not.toBeVisible()
     })
 
-    test("Edit an item successfully", async ({ page }) => {
+    test("Edit a project successfully", async ({ page }) => {
       const itemRow = page.getByRole("row").filter({ hasText: itemTitle })
       await itemRow.getByRole("button").last().click()
-      await page.getByRole("menuitem", { name: "Edit Item" }).click()
+      await page.getByRole("menuitem", { name: "Edit Project" }).click()
 
       const updatedTitle = randomItemTitle()
       await page.getByLabel("Title").fill(updatedTitle)
       await page.getByRole("button", { name: "Save" }).click()
 
-      await expect(page.getByText("Item updated successfully")).toBeVisible()
+      await expect(
+        page.getByText("Project updated successfully"),
+      ).toBeVisible()
       await expect(page.getByText(updatedTitle)).toBeVisible()
     })
 
-    test("Delete an item successfully", async ({ page }) => {
+    test("Delete a project successfully", async ({ page }) => {
       const itemRow = page.getByRole("row").filter({ hasText: itemTitle })
       await itemRow.getByRole("button").last().click()
-      await page.getByRole("menuitem", { name: "Delete Item" }).click()
+      await page.getByRole("menuitem", { name: "Delete Project" }).click()
 
       await page.getByRole("button", { name: "Delete" }).click()
 
       await expect(
-        page.getByText("The item was deleted successfully"),
+        page.getByText("The project was deleted successfully"),
       ).toBeVisible()
       await expect(page.getByText(itemTitle)).not.toBeVisible()
     })
   })
 })
 
-test.describe("Items empty state", () => {
+test.describe("Projects empty state", () => {
   test.use({ storageState: { cookies: [], origins: [] } })
 
-  test("Shows empty state message when no items exist", async ({ page }) => {
+  test("Shows empty state message when no projects exist", async ({
+    page,
+  }) => {
     const email = randomEmail()
     const password = randomPassword()
     await createUser({ email, password })
@@ -126,7 +140,11 @@ test.describe("Items empty state", () => {
 
     await page.goto("/items")
 
-    await expect(page.getByText("You don't have any items yet")).toBeVisible()
-    await expect(page.getByText("Add a new item to get started")).toBeVisible()
+    await expect(
+      page.getByText("You don't have any projects yet"),
+    ).toBeVisible()
+    await expect(
+      page.getByText("Add a new project to get started"),
+    ).toBeVisible()
   })
 })
