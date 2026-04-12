@@ -1,5 +1,5 @@
 ---
-description: TypeScript modules, hooks, and client code in frontend/
+description: TypeScript safety and maintainability conventions for frontend/
 globs: frontend/**/*.ts
 alwaysApply: false
 ---
@@ -9,4 +9,6 @@ alwaysApply: false
 - Prefer **type-only** imports where appropriate (`import type { ... }`) to keep bundles clean; follow patterns already used in `src/`.
 - Route tree and codegen: respect **TanStack Router** file conventions and any generated `routeTree.gen.ts` or similar—do not manually fight the router plugin setup.
 - For API types and SDK calls, import from the **generated client** under `src/client/` after `npm run generate-client`.
+- Avoid `any`; prefer `unknown` + narrowing, discriminated unions, and explicit return types for exported APIs/hooks.
+- Encode nullable and optional states precisely instead of using broad fallback types.
 - Keep **Biome**-compatible formatting and import organization (`npm run lint`).

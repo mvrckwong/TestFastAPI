@@ -1,5 +1,5 @@
 ---
-description: React, TanStack, and generated API client usage for frontend/
+description: React conventions with roadmap.sh frontend performance defaults
 globs: frontend/**/*.tsx
 alwaysApply: false
 ---
@@ -14,12 +14,25 @@ alwaysApply: false
 
 - Use the **generated OpenAPI client** (`npm run generate-client` → `src/client/`) and its service classes / types—avoid ad-hoc `fetch` shapes that duplicate the backend contract.
 - After backend API changes, regenerate the client before typing or wiring new endpoints.
+- Keep request states explicit: loading, empty, error, and success.
 
-## Style and quality
+## Rendering and state
+
+- Keep components focused and composable; move reusable stateful logic into custom hooks.
+- Use TanStack Query for server state (cache, retries, invalidation) and avoid duplicating fetch state in local component state.
+
+## Performance (roadmap.sh frontend performance aligned)
+
+- Prefer route/component code splitting for heavy views.
+- Minimize avoidable re-renders (`memo`, stable props/callbacks) when profiling shows hotspots.
+- Optimize media assets (responsive sizes, modern formats) and avoid oversized images in UI surfaces.
+- Defer non-critical work and third-party widgets/scripts until needed.
+
+## Style and quality gates
 
 - Run **`npm run lint`** (Biome) after substantive edits; match existing component structure and naming under `src/components/` and routes under `src/routes/`.
 - Prefer existing UI primitives from `@/components/ui` and shared patterns (theme, sidebar, layout) over one-off duplicated styles.
 
 ## Testing
 
-- E2E: Playwright tests as configured in `frontend/`; extend tests when adding critical user flows.
+- E2E: Playwright tests as configured in `frontend/`; extend tests for critical user flows and regression-prone screens.

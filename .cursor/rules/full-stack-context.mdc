@@ -1,11 +1,12 @@
 ---
-description: Monorepo layout, stack, and workflows (FastAPI full-stack template style)
+description: Full-stack defaults for workflow, API lifecycle, and security
 alwaysApply: true
 ---
 
 # Full-stack context
 
 This repo follows the [FastAPI full-stack template](https://github.com/fastapi/full-stack-fastapi-template) layout: `backend/` (FastAPI + SQLModel + PostgreSQL + Alembic), `frontend/` (React + TypeScript + Vite + TanStack Router/Query + shadcn/Radix + Tailwind).
+Rules are aligned with roadmap.sh themes: API design, API security, backend performance, and frontend performance.
 
 ## Commands and tooling
 
@@ -17,11 +18,19 @@ This repo follows the [FastAPI full-stack template](https://github.com/fastapi/f
 
 - OpenAPI is the source of truth for types and SDK calls. After changing backend routes or Pydantic/SQLModel schemas, regenerate the client (`npm run generate-client` in `frontend/`; requires `openapi.json` as configured in `openapi-ts.config.ts`).
 - Do not hand-edit generated files under `frontend/src/client/` except when fixing generator output is unavoidable—prefer fixing the API or generator config.
+- Maintain versioned APIs (currently `v1`) and prefer additive changes for backward compatibility.
 
 ## Security and configuration
 
 - Never commit real secrets. Use `.env` locally; mirror keys in `.env.example` without sensitive values.
 - Settings belong in `backend/app/core/config.py` (Pydantic Settings), not scattered magic strings.
+- For sensitive routes, enforce authn/authz checks and avoid leaking implementation details in error messages.
+
+## Performance defaults
+
+- Backend: paginate list endpoints, avoid N+1 queries, and keep DB changes in Alembic migrations.
+- Frontend: keep bundles lean (code split heavy routes/features), optimize images, and lazy-load non-critical code.
+- Prefer measurable changes: run relevant tests/lint and validate behavior before concluding edits.
 
 ## Docs
 

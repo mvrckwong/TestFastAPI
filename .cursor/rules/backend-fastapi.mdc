@@ -1,33 +1,45 @@
 ---
-description: FastAPI, SQLModel, and API route conventions for backend/
+description: FastAPI, SQLModel, API design/security/performance conventions
 globs: backend/**/*.py
 alwaysApply: false
 ---
 
 # Backend conventions
 
-## Structure
+## API structure and versioning
 
-- App entry: `app/main.py`; routers aggregated in `app/api/main.py`.
-- Routes live in `app/api/routes/` as `APIRouter` modules with `prefix` and `tags` (supports stable OpenAPI operation IDs).
+- App entry is `app/main.py`; versioned routers live under `app/api/v1/` (and later `v2/`, etc.).
+- Keep URL versioning explicit (`/api/v1`) and avoid breaking changes within an active version.
+- Routes live in `app/api/routes/` as `APIRouter` modules with explicit `prefix` and `tags` for stable OpenAPI IDs.
 - Dependencies: `app/api/deps.py` (`SessionDep`, `CurrentUser`, etc.)—use them instead of duplicating DB/session/auth wiring.
 
-## Data and HTTP
+## API design and HTTP correctness
 
 - **SQLModel** for DB models; keep clear **Create / Update / Public** (or equivalent) Pydantic/SQLModel schemas for request/response shapes, aligned with the template pattern in `app/models.py`.
-- Use `response_model=...` on route handlers; return schema instances or validated models, not raw ORM objects when the contract differs.
-- Use `HTTPException` with appropriate status codes; use `select` / `session.exec` patterns consistent with existing routes (e.g. `items.py`).
+- Use `response_model=...` on route handlers; never return internal DB shapes that differ from the API contract.
+- Use `HTTPException` with precise status codes; validate all inputs (path/query/body) before DB access.
+- Prefer pagination for list endpoints and filtering over loading full tables.
 
-## Database
+## Security baseline (roadmap.sh API security aligned)
 
-- Schema changes: Alembic migrations under `app/alembic/versions/`; do not rely on ad-hoc DDL in application code.
+- Require authz checks on protected resources (`CurrentUser`, ownership, or role checks).
+- Keep secrets in env/config only; do not hardcode keys or tokens.
+- Prefer secure defaults: deny-by-default access, least privilege, and generic error messages for auth failures.
+- Apply throttling/rate limiting on abuse-prone endpoints (e.g., auth/login, password reset) when introducing new public routes.
 
-## Quality
+## Performance and database
+
+- Schema changes use Alembic migrations under `app/alembic/versions/`; no ad-hoc DDL in runtime code.
+- Avoid N+1 query patterns; batch/select only needed columns where practical.
+- Add indexes through migrations when new query patterns require them.
+
+## Quality gates
 
 - Match **Ruff** and **mypy** settings in `pyproject.toml` (strict mypy, no stray `print` in app code per Ruff rules).
+- Add/update backend tests for changed endpoints, including auth/error paths.
 
 ```python
-# Prefer deps typing and explicit schemas
+# Prefer typed deps + explicit response models
 @router.get("/", response_model=ItemsPublic)
 def read_items(session: SessionDep, current_user: CurrentUser, skip: int = 0, limit: int = 100) -> Any:
     ...
